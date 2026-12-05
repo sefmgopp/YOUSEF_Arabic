@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" manifest="cache.appcache">
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -97,6 +97,39 @@
         font-family: 'Courier New', monospace;
         font-size: 0.75rem;
         color: var(--accent-cyan);
+      }
+
+      .control-bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 10px;
+        padding: 8px 24px;
+        background: rgba(0, 240, 255, 0.04);
+        border-bottom: 1px solid var(--border-dim);
+        font-family: 'Courier New', monospace;
+        font-size: 0.75rem;
+      }
+
+      .btn-group {
+        display: flex;
+        gap: 8px;
+      }
+
+      .cyber-btn {
+        background: #141724;
+        color: var(--text-main);
+        border: 1px solid var(--border-dim);
+        padding: 4px 10px;
+        font-family: 'Courier New', monospace;
+        font-size: 0.72rem;
+        cursor: pointer;
+      }
+
+      .cyber-btn.active {
+        border-color: var(--accent-yellow);
+        color: var(--accent-yellow);
       }
 
       .pulse-indicator {
@@ -197,22 +230,114 @@
         </div>
       </div>
 
+      <div class="control-bar">
+        <span>PAYLOAD: <strong id="active-payload-label" style="color: var(--accent-yellow);">payload.bin</strong></span>
+        <div class="btn-group">
+          <button type="button" id="btn-payload-bin" class="cyber-btn active" onclick="pickPayload('payload')">payload.bin</button>
+          <button type="button" id="btn-arabic-bin" class="cyber-btn" onclick="pickPayload('arabic')">arabic.bin</button>
+          <button type="button" id="btn-update-cache" class="cyber-btn" onclick="forceCacheUpdate()">UPDATE CACHE</button>
+        </div>
+      </div>
+
       <div class="console-stage">
         <pre id="console">[SYS] Booting Wobkot Cyberdeck Interface...
 </pre>
       </div>
 
       <div class="bottom-hud">
-        <span>MEM_TARGET: <span class="highlight">PS5_WEBKIT</span></span>
-        <span>EXEC_MODE: <span class="highlight">DIRECT_STREAM</span></span>
+        <span>CACHE: <span class="highlight" id="cache-badge">CHECKING</span></span>
+        <span>EXEC_MODE: <span class="highlight">OFFLINE_READY</span></span>
       </div>
     </div>
 
     <script>
+      function appendLog(msg) {
+        try {
+          const el = document.getElementById("console");
+          if (el) {
+            el.textContent += msg + "\n";
+            el.scrollTop = el.scrollHeight;
+          }
+        } catch (e) {}
+      }
+
       try {
-        const isPS5 = /PlayStation 5/i.test(navigator.userAgent);
-        document.getElementById("ua-badge").textContent = isPS5 ? "AGENT: PS5_OK" : "AGENT: NON_PS5";
+        const ua = navigator.userAgent || "";
+        const badge = document.getElementById("ua-badge");
+        if (/PlayStation 5/i.test(ua)) {
+          badge.textContent = "AGENT: PS5_OK";
+        } else if (/PlayStation 4/i.test(ua)) {
+          badge.textContent = "AGENT: PS4_OK";
+        } else {
+          badge.textContent = "AGENT: BROWSER";
+        }
       } catch (e) {}
-    </script>
-  </body>
-</html>
+
+      function syncPayloadUI(choice) {
+        const isArabic = choice === "arabic";
+        const label = document.getElementById("active-payload-label");
+        const btnPayload = document.getElementById("btn-payload-bin");
+        const btnArabic = document.getElementById("btn-arabic-bin");
+        if (label) label.textContent = isArabic ? "arabic.bin" : "payload.bin";
+        if (btnPayload) btnPayload.classList.toggle("active", !isArabic);
+        if (btnArabic) btnArabic.classList.toggle("active", isArabic);
+      }
+
+      function pickPayload(choice) {
+        const normalized = choice === "arabic" ? "arabic" : "payload";
+        try {
+          localStorage.setItem("ps4_payload_choice", normalized);
+        } catch (e) {}
+        if (typeof window.setPayloadChoice === "function") {
+          window.setPayloadChoice(normalized);
+        }
+        syncPayloadUI(normalized);
+        appendLog("[OPT] Selected payload: " + (normalized === "arabic" ? "arabic.bin" : "payload.bin"));
+      }
+
+      function forceCacheUpdate() {
+        const badge = document.getElementById("cache-badge");
+        if (!window.applicationCache) {
+          if (badge) badge.textContent = "UNSUPPORTED";
+          appendLog("[CACHE] AppCache not supported in this browser.");
+          return;
+        }
+        try {
+          if (window.applicationCache.status !== window.applicationCache.UNCACHED) {
+            window.applicationCache.update();
+            if (badge) badge.textContent = "UPDATING";
+            appendLog("[CACHE] Checking for manifest updates...");
+          }
+        } catch (e) {
+          appendLog("[CACHE] Update error: " + e.message);
+        }
+      }
+
+      (function initAppCacheStatus() {
+        const badge = document.getElementById("cache-badge");
+        const appCache = window.applicationCache;
+        if (!appCache) {
+          if (badge) badge.textContent = "NO_APPCACHE";
+          return;
+        }
+
+        function updateStatusLabel() {
+          if (!badge) return;
+          switch (appCache.status) {
+            case appCache.UNCACHED:
+              badge.textContent = "UNCACHED";
+              break;
+            case appCache.IDLE:
+              badge.textContent = "CACHED_OK";
+              break;
+            case appCache.CHECKING:
+              badge.textContent = "CHECKING";
+              break;
+            case appCache.DOWNLOADING:
+              badge.textContent = "DOWNLOADING";
+              break;
+            case appCache.UPDATEREADY:
+              badge.textContent = "UPDATE_READY";
+              break;
+            case appCache.OBSOLETE:
+              badge.textContent =
