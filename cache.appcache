@@ -1,1 +1,13 @@
+CACHE MANIFEST
+# version 1.0 - wobkot ps4 offline cache
 
+CACHE:
+index.html
+src/main.js
+src/ps4/afterglow.js
+src/ps4/arabic.bin
+src/ps4/impl.js
+src/ps4/payload.bin
+
+NETWORK:
+*
