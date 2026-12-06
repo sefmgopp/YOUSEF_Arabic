@@ -22,11 +22,12 @@
       html, body {
         height: 100%;
         margin: 0;
-        background-color: var(--bg-void);
-        background-image: 
-          linear-gradient(rgba(0, 240, 255, 0.04) 1px, transparent 1px),
-          linear-gradient(90deg, rgba(0, 240, 255, 0.04) 1px, transparent 1px);
-        background-size: 28px 28px;
+          background-color: #000000;
+  background-image: linear-gradient(rgba(0, 0, 0, 0.72), rgba(0, 0, 0, 0.72)), url('logo.png');
+  background-size: contain;
+  background-position: center;
+  background-repeat: no-repeat;
+
         color: var(--text-main);
         font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
         display: flex;
@@ -217,9 +218,8 @@
     <script src="src/main.js" defer></script>
   </head>
   <body>
-
     <div class="cyber-shell">
-      <div class="top-hud">
+      <div class="top-hud"><img src="logo.png" style="width:55px; height:55px; border-radius:50%; border:2px solid #00f0ff; object-fit:cover;">
         <div class="hud-title-group">
           <span class="hud-tag">SYS.05</span>
           <span class="hud-title">WOBKOT</span>
